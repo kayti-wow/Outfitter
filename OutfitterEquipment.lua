@@ -843,6 +843,19 @@ function Outfitter:UpdateEquippedItems()
 		return
 	end
 
+	-- Hold off while zoning until the Equipment Manager can say where its sets'
+	-- items are, otherwise those outfits get left out of the compiled outfit
+
+	if self.Suspended
+	or (self:IsZoning() and not self:OutfitStackHasItemLocations()) then
+		if self.Debug.EquipmentChanges then
+			self:DebugMessage("UpdateEquippedItems: deferring while zoning")
+		end
+
+		self.SchedulerLib:ScheduleUniqueTask(0.5, self.UpdateEquippedItems, self)
+		return
+	end
+
 	self.InterruptCasting = nil
 
 	local vCurrentTime = GetTime()
