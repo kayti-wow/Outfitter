@@ -452,6 +452,10 @@ function Outfitter:OutfitUsesItem(pOutfit, pItemInfo) return pOutfit:OutfitUsesI
 
 Outfitter.cMinEquipmentUpdateInterval = 1.5
 
+-- How long after a loading screen the Equipment Manager may still be missing
+-- item locations for its sets
+Outfitter.cZoningGracePeriod = 10
+
 Outfitter.cInitializationEvents =
 {
 	["PLAYER_ENTERING_WORLD"] = true,
@@ -2315,6 +2319,7 @@ end
 function Outfitter:PlayerEnteringWorld()
 	self.IsCasting = false
 	self.IsChanneling = false
+	self.EnteredWorldTime = GetTime()
 
 	self:BeginEquipmentUpdate()
 
@@ -2331,6 +2336,28 @@ function Outfitter:PlayerEnteringWorld()
 	self:SynchronizeEM()
 
 	self:EndEquipmentUpdate()
+end
+
+-- True during a loading screen and for a short while after it, when the
+-- Equipment Manager can't yet say where a set's items are
+
+function Outfitter:IsZoning()
+	return self.Suspended
+	    or (self.EnteredWorldTime ~= nil and GetTime() - self.EnteredWorldTime < self.cZoningGracePeriod)
+end
+
+-- True if every Equipment Manager outfit on the stack can report its item
+-- locations.  While one can't, compiling the stack would leave that outfit
+-- out and swap to the wrong gear
+
+function Outfitter:OutfitStackHasItemLocations()
+	for _, vOutfit in ipairs(self.OutfitStack.Outfits) do
+		if vOutfit.HasItemLocations and not vOutfit:HasItemLocations() then
+			return false
+		end
+	end
+
+	return true
 end
 
 function Outfitter:PlayerLeavingWorld()

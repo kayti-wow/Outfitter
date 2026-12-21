@@ -765,6 +765,15 @@ function Outfitter:DumpEMOutfitLocations(pName)
 end
 
 
+function Outfitter._OutfitMethodsEM:HasItemLocations()
+	if self.TemporaryItems then
+		return true
+	end
+
+	return type(self.equipmentSetID) == "number"
+	   and C_EquipmentSet.GetItemLocations(self.equipmentSetID) ~= nil
+end
+
 function Outfitter._OutfitMethodsEM:GetItems()
 	if self.TemporaryItems then
 		return self.TemporaryItems
@@ -775,7 +784,11 @@ function Outfitter._OutfitMethodsEM:GetItems()
 	end
 	
 	if not self.ItemLocations then
-		Outfitter:ErrorMessage("Couldn't get item locations for %s", tostring(self.Name))
+		-- Expected during and just after a loading screen, and UpdateEquippedItems
+		-- waits for them to come back, so only report it otherwise
+		if not Outfitter:IsZoning() then
+			Outfitter:ErrorMessage("Couldn't get item locations for %s", tostring(self.Name))
+		end
 		return
 	end
 	
